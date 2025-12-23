@@ -377,17 +377,6 @@ This project demonstrates:
 4. Push to branch: `git push origin feature/amazing-feature`
 5. Open Pull Request
 
-## 📝 License
-
-This project is licensed under the MIT License - see [LICENSE](LICENSE) file.
-
-## 👨‍💻 Author
-
-**Your Name**
-- GitHub: [@yourusername](https://github.com/yourusername)
-- LinkedIn: [Your LinkedIn](https://linkedin.com/in/yourprofile)
-- Email: your.email@example.com
-
 ## 🙏 Acknowledgments
 
 - OpenAI for GPT-4 API
@@ -395,17 +384,4 @@ This project is licensed under the MIT License - see [LICENSE](LICENSE) file.
 - LangChain for LLM orchestration
 - Socket.io for real-time capabilities
 - The open-source community
-
-## 📞 Support
-
-For questions or issues:
-- Create an issue on GitHub
-- Email: support@your-domain.com
-- Documentation: See `/docs` folder
-
----
-
-**Built with ❤️ to impress CTOs and Recruiters**
-
-*Enterprise-grade • Production-ready • Scalable • Secure*
 
