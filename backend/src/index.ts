@@ -3,10 +3,12 @@
  * Initializes and starts the Express server
  */
 
+import { createServer } from 'http';
 import app from './app';
 import config from './config';
 import { connectDatabase, closeDatabase } from './config/database';
 import { closeRedis } from './config/redis';
+import { websocketService } from './services/websocket';
 import logger from './utils/logger';
 
 const PORT = config.app.port;
@@ -16,6 +18,9 @@ const gracefulShutdown = async (signal: string): Promise<void> => {
   logger.info(`${signal} received. Starting graceful shutdown...`);
 
   try {
+    // Close WebSocket server
+    await websocketService.shutdown();
+    
     // Close database connections
     await closeDatabase();
     await closeRedis();
@@ -34,8 +39,14 @@ const startServer = async (): Promise<void> => {
     // Connect to database
     await connectDatabase();
 
-    // Start Express server
-    const server = app.listen(PORT, () => {
+    // Create HTTP server
+    const httpServer = createServer(app);
+
+    // Initialize WebSocket
+    websocketService.initialize(httpServer);
+
+    // Start server
+    const server = httpServer.listen(PORT, () => {
       logger.info(`
 ╔════════════════════════════════════════════════════════════════╗
 ║                                                                ║
