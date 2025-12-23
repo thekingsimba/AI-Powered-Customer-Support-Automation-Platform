@@ -67,8 +67,9 @@ app.get('/health', (_req, res) => {
   });
 });
 
-// API routes will be mounted here
-// app.use(`/api/${config.app.apiVersion}`, routes);
+// API routes
+import routes from './routes';
+app.use(`/api/${config.app.apiVersion}`, routes);
 
 // 404 handler
 app.use(notFoundHandler);
