@@ -13,7 +13,9 @@ import { MatBadgeModule } from '@angular/material/badge';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { WebSocketService } from '../../core/services/websocket.service';
 import { AuthService } from '../../core/services/auth.service';
+import { VoiceService, VoiceRecording } from '../../core/services/voice.service';
 import { Message } from '../../core/models/interfaces';
+import { VoiceRecorderComponent } from '../../shared/components/voice-recorder/voice-recorder.component';
 
 @Component({
   selector: 'app-chat',
@@ -30,7 +32,8 @@ import { Message } from '../../core/models/interfaces';
     MatInputModule,
     MatListModule,
     MatBadgeModule,
-    MatSlideToggleModule
+    MatSlideToggleModule,
+    VoiceRecorderComponent
   ],
   template: `
     <div class="chat-container">
@@ -78,19 +81,27 @@ import { Message } from '../../core/models/interfaces';
           </div>
 
           <div class="message-input-container">
-            <mat-form-field appearance="outline" class="full-width">
-              <mat-label>Type your message...</mat-label>
-              <input matInput 
-                     [(ngModel)]="messageText" 
-                     (keyup.enter)="sendMessage()"
-                     (input)="onTyping()"
-                     placeholder="Ask a question or report an issue">
-              <button mat-icon-button matSuffix 
-                      (click)="sendMessage()" 
-                      [disabled]="!messageText.trim()">
-                <mat-icon>send</mat-icon>
-              </button>
-            </mat-form-field>
+            <div class="input-actions">
+              <!-- Voice Recorder -->
+              <app-voice-recorder 
+                (recordingComplete)="onVoiceRecording($event)">
+              </app-voice-recorder>
+              
+              <!-- Text Input -->
+              <mat-form-field appearance="outline" class="message-input">
+                <mat-label>Type your message...</mat-label>
+                <input matInput 
+                       [(ngModel)]="messageText" 
+                       (keyup.enter)="sendMessage()"
+                       (input)="onTyping()"
+                       placeholder="Ask a question or report an issue">
+                <button mat-icon-button matSuffix 
+                        (click)="sendMessage()" 
+                        [disabled]="!messageText.trim()">
+                  <mat-icon>send</mat-icon>
+                </button>
+              </mat-form-field>
+            </div>
           </div>
         </mat-card>
       </div>
@@ -256,6 +267,16 @@ import { Message } from '../../core/models/interfaces';
       border-top: 1px solid #e0e0e0;
     }
 
+    .input-actions {
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+    }
+
+    .message-input {
+      flex: 1;
+    }
+
     @media (max-width: 768px) {
       .message {
         max-width: 85%;
@@ -266,6 +287,7 @@ import { Message } from '../../core/models/interfaces';
 export class ChatComponent implements OnInit, OnDestroy {
   private wsService = inject(WebSocketService);
   private authService = inject(AuthService);
+  private voiceService = inject(VoiceService);
 
   messages: Message[] = [];
   messageText = '';
@@ -273,6 +295,7 @@ export class ChatComponent implements OnInit, OnDestroy {
   isTyping = false;
   aiEnabled = true;
   currentTicketId = 'demo-ticket-123'; // In real app, this would come from route params
+  isProcessingVoice = false;
 
   ngOnInit(): void {
     this.connectWebSocket();
@@ -385,6 +408,60 @@ export class ChatComponent implements OnInit, OnDestroy {
         container.scrollTop = container.scrollHeight;
       }
     }, 100);
+  }
+
+  /**
+   * Handle voice recording completion
+   */
+  onVoiceRecording(recording: VoiceRecording): void {
+    this.isProcessingVoice = true;
+
+    // Upload and transcribe
+    this.voiceService.transcribeVoice(recording.blob, this.currentTicketId).subscribe({
+      next: (response) => {
+        // Add the transcribed message to chat
+        const message: Message = {
+          id: response.message.id,
+          ticketId: this.currentTicketId,
+          content: response.transcription.text,
+          senderId: this.authService.getCurrentUser()?.id || 'user',
+          senderType: 'customer',
+          createdAt: new Date()
+        };
+        
+        this.messages.push(message);
+        this.scrollToBottom();
+
+        // Request AI response if enabled
+        if (this.aiEnabled) {
+          this.getAIVoiceResponse(response.transcription.text);
+        }
+
+        this.isProcessingVoice = false;
+      },
+      error: (error) => {
+        console.error('Voice transcription error:', error);
+        alert('Failed to process voice message. Please try again.');
+        this.isProcessingVoice = false;
+      }
+    });
+  }
+
+  /**
+   * Get AI voice response
+   */
+  getAIVoiceResponse(text: string): void {
+    this.voiceService.getAIVoiceResponse(this.currentTicketId, text).subscribe({
+      next: (audioBlob) => {
+        // Play the AI voice response
+        this.voiceService.playAudio(audioBlob);
+        
+        console.log('AI voice response received and playing');
+      },
+      error: (error) => {
+        console.error('AI voice response error:', error);
+      }
+    });
   }
 }
 

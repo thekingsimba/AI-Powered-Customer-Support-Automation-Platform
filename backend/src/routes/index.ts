@@ -8,6 +8,7 @@ import authRoutes from './auth.routes';
 import ticketRoutes from './ticket.routes';
 import chatRoutes from './chat.routes';
 import analyticsRoutes from './analytics.routes';
+import voiceRoutes from './voice.routes';
 
 const router = Router();
 
@@ -16,6 +17,7 @@ router.use('/auth', authRoutes);
 router.use('/tickets', ticketRoutes);
 router.use('/chat', chatRoutes);
 router.use('/analytics', analyticsRoutes);
+router.use('/voice', voiceRoutes);
 
 // Health check for API
 router.get('/health', (_req, res) => {
