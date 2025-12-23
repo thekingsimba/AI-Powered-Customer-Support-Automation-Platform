@@ -5,11 +5,13 @@
 
 import { Router } from 'express';
 import authRoutes from './auth.routes';
+import ticketRoutes from './ticket.routes';
 
 const router = Router();
 
 // Mount routes
 router.use('/auth', authRoutes);
+router.use('/tickets', ticketRoutes);
 
 // Health check for API
 router.get('/health', (_req, res) => {
@@ -21,4 +23,3 @@ router.get('/health', (_req, res) => {
 });
 
 export default router;
-
